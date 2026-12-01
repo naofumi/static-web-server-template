@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Smoke test static web server container
+        run: |
+          docker run --detach --rm --name static-web-server-ci \
+            --publish 127.0.0.1:8080:80 \
+            --env SERVER_ROOT=/var/public \
+            --volume "$PWD/public:/var/public:ro" joseluisq/static-web-server:2-alpine
+          trap 'docker stop static-web-server-ci >/dev/null 2>&1 || true' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8080/ -o /tmp/page.html; then
+              grep -q 'html' /tmp/page.html
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs static-web-server-ci
+          exit 1
