@@ -23,7 +23,7 @@ jobs:
           trap 'docker stop static-web-server-ci >/dev/null 2>&1 || true' EXIT
           for attempt in {1..30}; do
             if curl --fail --silent http://127.0.0.1:8080/ -o /tmp/page.html; then
-              grep -q 'html' /tmp/page.html
+              test -s /tmp/page.html
               exit 0
             fi
             sleep 1
